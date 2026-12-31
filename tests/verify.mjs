@@ -42,6 +42,29 @@ function decodeQr(svg) {
   const { pixels, width, height } = new Resvg(svg, { background: "#fff" }).render();
   return jsQR(new Uint8ClampedArray(pixels), width, height)?.data;
 }
+// One problem with a known answer per plugin. Only installed plugins are tested.
+const problems = {
+  model3d: ["model3d_measure", { spec: { op: "box", size: [40, 20, 4] } }, (r) => r.volume_mm3 === 3200, "40x20x4 box = 3200 mm3"],
+  "circuit-sim": ["circuit_simulate", {
+    rails: { vcc_v: 5, gpio_high: true },
+    components: [
+      { id: "q1", type: "nmos", model: "AO3400", g: "gpio", d: "n_coil", s: "gnd" },
+      { id: "k1", type: "relay_spdt", rated_v: 5, coil_p: "vcc", coil_n: "n_coil", com: "vcc", nc: "n_nc", no: "n_no" },
+    ],
+  }, (r) => r.components.find((c) => c.id === "k1").energized === true, "GPIO high switches the relay on"],
+  calc: ["calc_convert", { value: 180, from: "c", to: "f" }, (r) => r.result === 356, "180 C = 356 F"],
+  math: ["math_linalg", { op: "solve", matrix: [[2, 1], [1, 3]], vector_b: [5, 6] }, (r) => r.solution.join() === "1.8,1.4", "2x+y=5, x+3y=6 gives 1.8, 1.4"],
+  prolog: ["prolog_query", { program: "mortal(X) :- human(X). human(socrates).", query: "mortal(X)" }, (r) => r.solutions[0].X === "socrates", "Socrates is mortal"],
+  table: ["table_query", { data: [{ d: "eng", pay: 120 }, { d: "eng", pay: 140 }], group_by: ["d"], agg: [{ col: "pay", fn: "median", as: "mid" }] }, (r) => r.rows[0].mid === 130, "median of 120 and 140 = 130"],
+  decision: ["decision_matrix", {
+    criteria: [{ name: "cost", weight: 0.4, direction: "min" }, { name: "speed", weight: 0.6, direction: "max" }],
+    options: [{ name: "worse", scores: { cost: 20, speed: 8 } }, { name: "better", scores: { cost: 10, speed: 9 } }],
+  }, (r) => r.winner === "better", "cheaper and faster option wins"],
+  markov: ["markov_analyze", { states: ["ok", "fail"], transition: [[0.9, 0.1], [0.4, 0.6]] }, (r) => r.stationary_distribution.ok === 0.8, "long-run share = 0.8"],
+  logic: ["logic_sat", { mode: "equiv", formula: "!(A & B)", formula_b: "!A | !B" }, (r) => r.equivalent === true, "De Morgan's law holds"],
+  quant: ["quant_bayes", { mode: "test", prevalence: 0.01, sensitivity: 0.95, specificity: 0.9 }, (r) => Math.abs(r.ppv_prob_true_given_pos - 0.0875576) < 1e-5, "rare condition, positive test = 8.76%"],
+  data: ["data_sql", { tables: { t: [{ id: 1, v: 10 }, { id: 1, v: 20 }] }, sql: "SELECT id, SUM(v) AS total FROM t GROUP BY id" }, (r) => r.rows[0].total === 30, "SUM(10, 20) = 30"],
+};
 const ping = { jsonrpc: "2.0", id: 1, method: "ping" };
 const links = [];
 
@@ -77,15 +100,31 @@ await check("3. QR code decodes back", async () => {
   same(decodeQr(await (await fetch(qr.svg_url)).text()), text, "decoded text");
   return JSON.stringify(text);
 });
+const installed = (await (await http("/.well-known/mcp-catalog.json")).json()).plugins.map((p) => p.plugin_id);
+for (const id of installed.filter((i) => problems[i])) {
+  const [name, args, right, note] = problems[id];
+  await check(`plugin ${id}`, async () => {
+    const r = await tool(name, args);
+    if (!right(r)) throw new Error(`wrong answer: ${JSON.stringify(r).slice(0, 200)}`);
+    if (r.sim_url) links.push(r.sim_url);
+    return note;
+  });
+}
+if (installed.includes("model3d")) {
+  await check("plugin model3d builds a part", async () => {
+    const part = await tool("model3d_build", { label: "Box", spec: { op: "box", size: [40, 20, 4] } });
+    links.push(part.view_url, part.stl_url, part.obj_url);
+  });
+}
 await check("4. links open and use the router's address", async () => {
-  same(links.length, 4, "links found");
+  if (links.length < 4) throw new Error(`only ${links.length} links found`);
   for (const link of links) {
     same(new URL(link).origin, base, "link address");
     same((await fetch(link)).status, 200, link.slice(0, 60));
   }
   return `${links.length} links on ${base} returned 200`;
 });
-await check("5. marketplace sign-in shows both plugins", async () => {
+await check("5. marketplace sign-in shows the plugins", async () => {
   same((await http("/marketplace/api/overview")).status, 401, "signed out");
   same((await post("/marketplace/login", { token: "wrong" })).status, 401, "wrong token");
   const login = await post("/marketplace/login", { token: admin });
@@ -93,7 +132,7 @@ await check("5. marketplace sign-in shows both plugins", async () => {
   const cookie = login.headers.get("set-cookie").split(";")[0];
   same((await http("/marketplace", { headers: { Cookie: cookie } })).status, 200, "page");
   const view = await (await http("/marketplace/api/overview", { headers: { Cookie: cookie } })).json();
-  for (const id of ["maker", "qr"]) same(view.plugins.find((p) => p.plugin_id === id)?.installed, true, `${id} installed`);
+  for (const id of new Set(["maker", "qr", ...installed])) same(view.plugins.find((p) => p.plugin_id === id)?.installed, true, `${id} installed`);
   return `installed: ${view.installed.map((p) => p.plugin_id).join(" ")}`;
 });
 await check("marketplace feeds still refuse private addresses", async () => {

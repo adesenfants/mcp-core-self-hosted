@@ -29,6 +29,8 @@ services:
   core:
     <<: *worker
     restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
     depends_on:
       migrate: { condition: service_completed_successfully }
     environment:

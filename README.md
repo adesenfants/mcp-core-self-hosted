@@ -11,13 +11,13 @@ It applies two small patches to mcp-core, both off by default there: `ALLOW_PRIV
 
 ## Install
 
-You need a Linux machine with Docker, Compose v2, git and curl. Allow about 165 MB of memory per service.
+You need a Linux machine with Docker, Compose v2, git and curl. Allow about 150 MB of memory per service: 1.5 GB is plenty for the first three, 3 GB for the router and all 13 plugins in `pins.txt`.
 
 ```sh
 sh scripts/install.sh        # router, maker and qr
 ```
 
-**Proxmox:** this creates a small capped container with Docker in it, then copies this folder there and installs it. Nothing is installed on the Proxmox host. The settings are at the top of the first script.
+**Proxmox:** this creates a small capped container with Docker in it, then copies this folder there and installs it. Nothing is installed on the Proxmox host. The settings are at the top of the first script. For all 13 plugins, raise the limit with `pct set 116 --memory 3072`.
 
 ```sh
 ssh root@HOST env CTID=116 sh -s < scripts/proxmox-create.sh
