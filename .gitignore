@@ -1,0 +1,9 @@
+# Live settings, secrets, database, plugin sources
+/.env
+/state/
+# Working copy of mcp-core used to make patches/
+/upstream/
+# Notes about one particular network
+/server-check.txt
+/private/
+node_modules/

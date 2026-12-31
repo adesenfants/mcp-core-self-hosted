@@ -1,0 +1,54 @@
+# The router. Plugins are in state/plugins.yaml, which scripts/plugin.sh writes.
+# Settings: .env   Secrets: state/secrets/core.env
+x-worker: &worker
+  image: mcp-runtime:local
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  cpus: 0.5
+  mem_limit: 320m
+  memswap_limit: 320m
+  logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
+
+services:
+  migrate:
+    <<: *worker
+    build: runtime
+    command: ["sh", "/app/migrate.sh"]
+    environment: { HOME: /tmp, CI: "1", WRANGLER_SEND_METRICS: "false" }
+    mem_limit: 512m
+    memswap_limit: 512m
+    network_mode: none
+    volumes:
+      - ./state/src/core:/src:ro
+      - ./state/data/core:/data
+
+  core:
+    <<: *worker
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      HEALTH_PATH: /health
+      WORKER_VARS: '{"ALLOW_PRIVATE_PLUGINS":"true"}'
+    ports:
+      - "${MCP_BIND:-0.0.0.0}:${MCP_PORT:-8787}:8787"
+    networks: [lan, plugins]
+    volumes:
+      - ./state/src/core:/src:ro
+      - ./state/data/core:/data
+      - ./state/secrets/core.env:/run/secrets/core.env:ro
+    healthcheck: &health
+      test: ["CMD", "curl", "-fsS", "-m", "8", "-o", "/dev/null", "http://127.0.0.1:8787/health"]
+      interval: 60s
+      timeout: 10s
+      start_period: 90s
+      start_interval: 2s
+
+networks:
+  lan: {}
+  plugins:
+    internal: true

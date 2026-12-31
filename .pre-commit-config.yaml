@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: ^patches/
+      - id: trailing-whitespace
+        exclude: ^patches/
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: detect-private-key
+  - repo: https://github.com/koalaman/shellcheck-precommit
+    rev: v0.11.0
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning, --shell=sh, --external-sources, --source-path=SCRIPTDIR/..]
+  - repo: local
+    hooks:
+      - id: node-check
+        name: node --check
+        entry: sh -c 'for f; do node --check "$f" || exit 1; done' --
+        language: system
+        files: \.mjs$
