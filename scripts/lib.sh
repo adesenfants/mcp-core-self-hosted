@@ -86,6 +86,10 @@ YAML
       echo "services:"
       for n in $(installed_plugins); do
         printf '  "%s":\n    <<: *plugin\n    volumes: ["./state/src/%s:/src:ro"]\n' "$n" "$n"
+        # maker_circuit's simulate mode passes the work on to circuit-sim.
+        if [ "$n" = maker ] && [ -n "$(lookup circuit-sim "$INSTALLED")" ]; then
+          echo "    environment: { WORKER_VARS: '{\"CIRCUIT_SIM_URL\":\"http://circuit-sim:8787\"}' }"
+        fi
       done
     fi
   } >state/plugins.yaml.new
@@ -106,4 +110,8 @@ start() { # service   (always picks up new code and settings)
   docker compose up -d --force-recreate "$1" && wait_healthy "$1"
 }
 registry() { docker compose exec -T core node registry.mjs "$@" </dev/null; }
+relink_maker() { # name   (maker's settings depend on whether circuit-sim is installed)
+  [ "$1" = circuit-sim ] && [ -n "$(lookup maker "$INSTALLED")" ] || return 0
+  run "maker restarted to match" start maker
+}
 register() { registry add "http://$1:8787"; }

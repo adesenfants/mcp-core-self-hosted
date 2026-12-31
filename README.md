@@ -50,6 +50,7 @@ Run these in the install folder (`/opt/mcp` on Proxmox, after `pct enter 116`).
 | Back up | `sh scripts/backup.sh` |
 | Restore | `sh scripts/backup.sh restore state/backups/FILE.tar.gz` |
 | Check everything | `node tests/verify.mjs http://SERVER:8787 SECRETS_FILE`, after `npm ci` in `tests/` |
+| Check every tool | `node tests/tools.mjs http://SERVER:8787 SECRETS_FILE`, with all 13 plugins installed |
 
 Everything starts again by itself after a reboot.
 

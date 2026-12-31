@@ -22,6 +22,7 @@ main() {
     run "$name stopped" docker compose rm -sf "$name" || fail "could not stop $name"
     set_pin "$name"; write_plugins; rm -rf "state/src/$name"
     ok "$name removed"
+    relink_maker "$name" || fail "maker did not restart"
     exit
   fi
 
@@ -33,6 +34,7 @@ main() {
   use_new_src "$name"; set_pin "$name" "$commit"; write_plugins
   if run "$name started" start "$name" && run "$name registered" register "$name"; then
     rm -rf "state/src/$name.old"
+    relink_maker "$name" || fail "maker did not restart"
   else
     if [ -n "$previous" ]; then
       rm -rf "state/src/$name"; mv "state/src/$name.old" "state/src/$name"
