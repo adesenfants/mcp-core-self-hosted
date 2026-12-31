@@ -19,6 +19,7 @@ main() {
     stty -echo </dev/tty; read -r token </dev/tty; stty echo </dev/tty; echo >/dev/tty
     trap - EXIT INT TERM
   fi
+  token=${token#MCP_ACCESS_TOKEN=}   # accept the whole line from core.env too
   case $token in ''|*[!A-Za-z0-9]*) fail "that does not look like the token" ;; esac
 
   # The header goes in on stdin so the token is not visible in the process list.
