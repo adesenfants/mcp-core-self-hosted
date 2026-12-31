@@ -7,13 +7,19 @@ Run [mcp-core](https://github.com/mdesenfants/mcp-core) and its plugins at home 
 - Every service has a CPU and memory limit, and every repo is pinned to a commit.
 - Only plugins that store nothing are supported so far. Those that need a database or Cloudflare's AI services are refused.
 
-It applies two small patches to mcp-core, both off by default there: `ALLOW_PRIVATE_PLUGINS` and `MCP_ACCESS_TOKEN`. See [`patches/`](patches). Once mcp-core includes them, delete the folder.
+It applies two small [patches](patches) to mcp-core, both offered to the project:
+
+- `ALLOW_PRIVATE_PLUGINS` lets the router use plugins on a private network ([pull request 2](https://github.com/mdesenfants/mcp-core/pull/2)).
+- `MCP_ACCESS_TOKEN` puts a token on `/mcp` ([pull request 3](https://github.com/mdesenfants/mcp-core/pull/3)).
+
+mcp-core and its plugins are by [mdesenfants](https://github.com/mdesenfants). This project only runs them. It was written with help from Claude Code.
 
 ## Install
 
 You need a Linux machine with Docker, Compose v2, git and curl. Allow about 150 MB of memory per service: 1.5 GB is plenty for the first three, 3 GB for the router and all 13 plugins in `pins.txt`.
 
 ```sh
+git clone https://github.com/adesenfants/mcp-core-self-hosted && cd mcp-core-self-hosted
 sh scripts/install.sh        # router, maker and qr
 ```
 
@@ -61,6 +67,13 @@ Everything starts again by itself after a reboot.
 - `state/backups`: backups, without tokens. Nothing deletes old ones.
 - `state/installed.txt`: the commit each service runs. `pins.txt` holds the tested commits.
 - `.env`: port, address and where to download from.
+
+## Known problems
+
+- STL files that the 3d plugin makes by cutting or joining shapes have [mismatched edges](https://github.com/mdesenfants/mcp-plugin-3d/issues/2), and [round holes come out slightly small](https://github.com/mdesenfants/mcp-plugin-3d/issues/3). Check a part before you print or make it.
+- A plugin that is down [still shows as healthy](https://github.com/mdesenfants/mcp-core/issues/5) in `/marketplace`. `docker compose ps` shows the truth.
+- The Deploy buttons in `/marketplace` install to Cloudflare. Use `scripts/plugin.sh` instead.
+- Claude Code may answer by itself instead of using the tools. A line in your `~/.claude/CLAUDE.md` such as "Prefer the mcp-core tools for exact maths, cut lists and QR codes" helps.
 
 ## Uninstall
 

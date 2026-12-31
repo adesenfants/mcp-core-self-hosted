@@ -7,3 +7,5 @@
 /server-check.txt
 /private/
 node_modules/
+# 3D files made with the tools
+*.stl
