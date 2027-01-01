@@ -1,5 +1,5 @@
 # Tested commits. scripts/plugin.sh add NAME uses these unless you name another.
-core 15a06eafcb8c97fac3adaace090d0af8e7c83e0f
+core f696e8564667f8f0f8e6cc54b23450811885eb1e
 maker c6fac5acad32279ef5e5123675a38059a876e421
 qr ee581bcef6a0e302e0a8224d1c7e86314d4e07fe
 3d 09a892d02e6980107c77ed89f4b9433f7c03d0bb

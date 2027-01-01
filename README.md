@@ -7,10 +7,7 @@ Run [mcp-core](https://github.com/mdesenfants/mcp-core) and its plugins at home 
 - Every service has a CPU and memory limit, and every repo is pinned to a commit.
 - Only plugins that store nothing are supported so far. Those that need a database or Cloudflare's AI services are refused.
 
-It applies two small [patches](patches) to mcp-core, both offered to the project:
-
-- `ALLOW_PRIVATE_PLUGINS` lets the router use plugins on a private network ([pull request 2](https://github.com/mdesenfants/mcp-core/pull/2)).
-- `MCP_ACCESS_TOKEN` puts a token on `/mcp` ([pull request 3](https://github.com/mdesenfants/mcp-core/pull/3)).
+It uses two mcp-core settings made for self-hosting: `ALLOW_PRIVATE_PLUGINS` lets the router use plugins on a private network, and `MCP_ACCESS_TOKEN` puts a token on `/mcp`. Both are off by default there, and need mcp-core 3.3.0 or later.
 
 mcp-core and its plugins are by [mdesenfants](https://github.com/mdesenfants). This project only runs them. It was written with help from Claude Code.
 
@@ -53,6 +50,7 @@ Run these in the install folder (`/opt/mcp` on Proxmox, after `pct enter 116`).
 | Add or remove a plugin | `sh scripts/plugin.sh add calc` / `remove calc` / `list` |
 | See updates | `sh scripts/update.sh` |
 | Apply updates | `sh scripts/update.sh --apply` (backs up first, undoes a failed one) |
+| Use the tested versions | `sh scripts/update.sh --tested --apply`, after updating this folder |
 | Back up | `sh scripts/backup.sh` |
 | Restore | `sh scripts/backup.sh restore state/backups/FILE.tar.gz` |
 | Check everything | `node tests/verify.mjs http://SERVER:8787 SECRETS_FILE`, after `npm ci` in `tests/` |

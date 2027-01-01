@@ -30,7 +30,7 @@ set_pin() { # name commit   (no commit: forget it)
   mv "$INSTALLED.new" "$INSTALLED"
 }
 
-# Downloads one exact commit to state/src/NAME.new. Applies patches/ to the router.
+# Downloads one exact commit to state/src/NAME.new.
 fetch_src() { # name commit
   new=state/src/$1.new
   rm -rf "$new" && mkdir -p "$new" || return 1
@@ -38,12 +38,7 @@ fetch_src() { # name commit
     git -C "$new" fetch -q --depth 1 "$(repo_url "$1")" "$2" &&
     git -C "$new" checkout -q --detach FETCH_HEAD || return 1
   TZ=UTC0 git -C "$new" show -s --date=format-local:%Y-%m-%dT%H:%M:%S.000Z --format=%cd HEAD >"$new/.deployed_at" || return 1
-  if [ "$1" = core ]; then
-    for p in patches/*.patch; do
-      [ -f "$p" ] || continue
-      git -C "$new" apply "$PWD/$p" || { echo "$p does not fit this mcp-core commit"; return 1; }
-    done
-  elif grep -Eq '"(d1_databases|kv_namespaces|r2_buckets|durable_objects|vectorize|ai|queues)"' "$new/wrangler.jsonc"; then
+  if [ "$1" != core ] && grep -Eq '"(d1_databases|kv_namespaces|r2_buckets|durable_objects|vectorize|ai|queues)"' "$new/wrangler.jsonc"; then
     echo "$1 stores data or needs Cloudflare services. This setup only runs plugins that do neither."
     return 1
   fi

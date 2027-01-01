@@ -1,8 +1,9 @@
 #!/bin/sh
 # Moves the router and plugins to the newest commits, one at a time.
 # A service that does not come back healthy returns to its previous version.
-# usage: sh scripts/update.sh                   shows what would change
-#        sh scripts/update.sh --apply [NAME...]  backs up, then updates
+# usage: sh scripts/update.sh [--tested] [--apply] [NAME...]
+# Without --apply it only shows what would change. With it, it backs up first.
+# --tested uses the commits in pins.txt, which passed the tests, not the newest.
 set -u
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -22,22 +23,33 @@ update_one() { # name commit
 }
 
 main() {
-  apply=no
-  if [ "${1:-}" = --apply ]; then apply=yes; shift; fi
+  apply=no; tested=no
+  while :; do
+    case ${1:-} in
+      --apply) apply=yes ;;
+      --tested) tested=yes ;;
+      *) break ;;
+    esac
+    shift
+  done
   # shellcheck disable=SC2046 # one word per plugin on purpose
   [ $# -gt 0 ] || set -- core $(installed_plugins)
 
   todo=
   for n in "$@"; do
     old=$(lookup "$n" "$INSTALLED"); [ -n "$old" ] || fail "$n is not installed"
-    new=$(newest "$n"); [ -n "$new" ] || fail "cannot reach $(repo_url "$n")"
+    if [ $tested = yes ]; then
+      new=$(lookup "$n" pins.txt); [ -n "$new" ] || fail "$n is not in pins.txt"
+    else
+      new=$(newest "$n"); [ -n "$new" ] || fail "cannot reach $(repo_url "$n")"
+    fi
     if [ "$old" = "$new" ]; then ok "$n is up to date"; else
       echo "new   $n: $(repo_url "$n")/compare/$old...$new"
       todo="$todo $n=$new"
     fi
   done
   [ -n "$todo" ] || exit 0
-  if [ $apply = no ]; then echo; echo "Read the changes above, then run: sh scripts/update.sh --apply"; exit 0; fi
+  if [ $apply = no ]; then echo; echo "Read the changes above, then run the same command with --apply"; exit 0; fi
 
   sh scripts/backup.sh || fail "no backup, so nothing was updated"
   bad=

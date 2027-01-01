@@ -1,7 +1,7 @@
 # Live settings, secrets, database, plugin sources
 /.env
 /state/
-# Working copy of mcp-core used to make patches/
+# Working copy of mcp-core, for contributing
 /upstream/
 # Notes about one particular network
 /server-check.txt
