@@ -37,6 +37,30 @@ sh scripts/connect.sh http://SERVER:8787
 
 It asks for `MCP_ACCESS_TOKEN`, tests it and adds the server to Claude Code. Traffic is plain HTTP, so use this on a network you trust and do not forward the port.
 
+To connect a PC that does not have this folder, download only the script:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/adesenfants/mcp-core-self-hosted/main/scripts/connect.sh -o mcp-connect.sh
+sh mcp-connect.sh http://SERVER:8787
+```
+
+### Tell Claude when to use the tools
+
+Without a hint, Claude Code often answers by itself instead of using the tools. This adds one to `~/.claude/CLAUDE.md`, which it reads in every project. Run it on each PC; running it twice is safe. Remove the topics whose plugins you did not install.
+
+```sh
+mkdir -p ~/.claude
+grep -qs '^# Home tools (mcp-core)' ~/.claude/CLAUDE.md || cat >> ~/.claude/CLAUDE.md <<'EOF'
+
+# Home tools (mcp-core)
+- Prefer the mcp-core tools over working it out yourself for: exact maths and unit conversion, dates and cron, loans and statistics, tables and SQL, logic and scheduling puzzles, comparing options, cut lists, wiring and circuits, and QR codes.
+- Use the model3d tools for quick previews and estimates, not for parts I will print or make.
+- Show me any view or download links the tools return.
+EOF
+```
+
+Then start a new Claude Code session and ask: "How many 8 ft boards do I need for 4 shelves, each 30 inches long, with a 1/8 inch saw cut?" It should use `maker_cutlist` and answer 2.
+
 ## Everyday use
 
 Run these in the install folder (`/opt/mcp` on Proxmox, after `pct enter 116`).
@@ -71,7 +95,6 @@ Everything starts again by itself after a reboot.
 - STL files that the 3d plugin makes by cutting or joining shapes have [mismatched edges](https://github.com/mdesenfants/mcp-plugin-3d/issues/2), and [round holes come out slightly small](https://github.com/mdesenfants/mcp-plugin-3d/issues/3). Check a part before you print or make it.
 - A plugin that is down [still shows as healthy](https://github.com/mdesenfants/mcp-core/issues/5) in `/marketplace`. `docker compose ps` shows the truth.
 - The Deploy buttons in `/marketplace` install to Cloudflare. Use `scripts/plugin.sh` instead.
-- Claude Code may answer by itself instead of using the tools. A line in your `~/.claude/CLAUDE.md` such as "Prefer the mcp-core tools for exact maths, cut lists and QR codes" helps.
 
 ## Uninstall
 
